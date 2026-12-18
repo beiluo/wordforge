@@ -1,0 +1,15 @@
+{
+  "name": "WORDFORGE",
+  "id": "com.hotkeys.desktop",
+  "version": "1.0.0",
+  "build": 1,
+  "icon": "icon.png",
+  "entry": "App.tsx",
+  "appearance": "light",
+  "window": {
+    "titleBar": { "style": "hidden", "height": 38 },
+    "frame": "none",
+    "backdrop": "none"
+  },
+  "locales": ["en-US", "zh-CN"]
+}
