@@ -773,6 +773,10 @@ class SoundEngine {
         const names = Object.keys(SOUND_BUILDERS) as SoundName[];
         for (const name of names) {
           if (this.disposed) break;
+          // Start every synth in its own task: macOS interrupts any single
+          // script entry that runs longer than two seconds.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          if (this.disposed) break;
           let bytes: Uint8Array;
           try {
             bytes = SOUND_BUILDERS[name]();
