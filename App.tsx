@@ -1,5 +1,5 @@
 import { readFile } from "fs/promises";
-import { Canvas, cleanup, computed, mount, signal, Text, View } from "nsh";
+import { Canvas, cleanup, computed, mount, platform, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { fileURLToPath } from "url";
 import { sfx } from "./src/audio/sfx";
@@ -118,11 +118,12 @@ function HotKeysApp() {
 
   let rafId: number | null = null;
   let lastFrameMs = 0;
+  let hudClock = 0;
 
-  const syncHud = () => {
-    hud.set(engine.getHudSnapshot());
-    frameTick.update((n) => n + 1);
-  };
+  // The HUD is a native view tree: redrawing it at 60 fps costs far more
+  // than the canvas does. Keep the canvas at 60 fps but let the HUD breathe
+  // at ~30 fps, and refresh it at once after an input or a phase change.
+  const syncHud = () => hud.set(engine.getHudSnapshot());
 
   const tickLoop = (nowMs: number) => {
     rafId = null;
@@ -130,7 +131,14 @@ function HotKeysApp() {
     lastFrameMs = nowMs;
 
     engine.step(dt);
-    syncHud();
+    frameTick.update((n) => n + 1);
+
+    hudClock += dt;
+    const snap = engine.getHudSnapshot();
+    if (hudClock >= 1 / 30 || snap.phase !== hud().phase || snap.wordIndex !== hud().wordIndex) {
+      hud.set(snap);
+      hudClock = 0;
+    }
 
     if (engine.hasActiveMotion()) {
       rafId = requestAnimationFrame(tickLoop);
@@ -141,6 +149,7 @@ function HotKeysApp() {
 
   const wakeLoop = () => {
     syncHud();
+    frameTick.update((n) => n + 1);
     if (rafId === null && engine.hasActiveMotion()) {
       lastFrameMs = 0;
       rafId = requestAnimationFrame(tickLoop);
@@ -359,7 +368,7 @@ function HotKeysApp() {
       defaultSize={{ width: 1220, height: 760 }}
       minSize={{ width: 920, height: 600 }}
       titleBar={{ style: "hidden", height: 38 }}
-      frame="none"
+      frame={platform.os === "macos" ? "default" : "none"}
       backdrop="none"
     >
       <View
@@ -531,6 +540,7 @@ function HotKeysApp() {
         />
 
         {/* Frameless window resize grips (edges + corners) */}
+        <If when={platform.os !== "macos"}>
         <View desktop={{ windowResize: "top" }} style={{ position: "absolute", top: 0, left: 8, right: 8, height: 5 }} />
         <View desktop={{ windowResize: "bottom" }} style={{ position: "absolute", bottom: 0, left: 8, right: 8, height: 5 }} />
         <View desktop={{ windowResize: "left" }} style={{ position: "absolute", left: 0, top: 8, bottom: 8, width: 5 }} />
@@ -539,6 +549,7 @@ function HotKeysApp() {
         <View desktop={{ windowResize: "topRight" }} style={{ position: "absolute", top: 0, right: 0, width: 10, height: 10 }} />
         <View desktop={{ windowResize: "bottomLeft" }} style={{ position: "absolute", bottom: 0, left: 0, width: 10, height: 10 }} />
         <View desktop={{ windowResize: "bottomRight" }} style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10 }} />
+        </If>
       </View>
     </Window>
   );

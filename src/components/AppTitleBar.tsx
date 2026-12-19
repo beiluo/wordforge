@@ -1,4 +1,4 @@
-import { Text, View } from "nsh";
+import { platform, Text, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { titleBarContentScale } from "../game/uiScale";
 
@@ -128,7 +128,9 @@ export function AppTitleBar(props: AppTitleBarProps) {
           </Text>
         </View>
 
-        {/* App-drawn window buttons (frameless window) */}
+        {/* Windows / Linux draw their own buttons; macOS keeps the real
+            traffic lights, so drawing Windows-style buttons there is wrong. */}
+        <If when={platform.os !== "macos"}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <View
             desktop={{ windowControl: "minimize" }}
@@ -230,6 +232,7 @@ export function AppTitleBar(props: AppTitleBarProps) {
             </View>
           </View>
         </View>
+        </If>
       </View>
     </View>
   );

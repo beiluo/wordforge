@@ -15,6 +15,7 @@ import { normalizeCharToKeyId, projectKeyboard } from "./keyboardLayout";
 import type { ProjectedKey, ProjectedPoint } from "./keyboardLayout";
 import { debrisTile, drawDebris, drawGlyphFracturedAt, drawGlyphIntactAt, glyphAdvance } from "./glyphs";
 import { computeUiScale } from "./uiScale";
+import keyboardPlate from "./assets/keyboard_plate.png";
 
 export interface RenderOptions {
   bilingualMode: BilingualMode;
@@ -1363,6 +1364,7 @@ function drawKeyboard(
   }
   cx.restore();
 
+
   // Deep soft floor shadow under the tray (elliptical)
   cx.save();
   cx.translate(centerX, height * 0.912);
@@ -1450,9 +1452,20 @@ function drawKeyboard(
     cx.fillRect(lipTopL.x + 30, lipTopL.y + 10, lipTopR.x - lipTopL.x - 60, 2);
   }
 
-  // Draw keys back-to-front
+  // The tray and the neutral keycaps are one pre-baked plate (the full
+  // vector keyboard replayed about sixty keycaps every frame otherwise).
+  cx.drawImage(keyboardPlate, 0, 0, width, height);
+
+  // Only the keys that are lit, pressed or popping need vector paint on
+  // top of the plate.
   for (const k of kb.keys) {
-    drawKey(cx, k, engine, expectedKeyId, fever, t, uiScale);
+    const st = engine.keyStates[k.def.id];
+    const active =
+      (expectedKeyId !== "" && k.def.id === expectedKeyId) ||
+      (st !== undefined &&
+        (st.press > 0.002 || st.heat > 0.002 || st.ripple > 0.002 || st.pop > 0)) ||
+      (engine.phase === "cleared" && k.def.kind === "space");
+    if (active) drawKey(cx, k, engine, expectedKeyId, fever, t, uiScale);
   }
 }
 
