@@ -14,6 +14,7 @@
 
 ## 目录
 
+- [下载](#下载)
 - [截图](#截图)
 - [功能特性](#功能特性)
 - [快速开始](#快速开始)
@@ -26,6 +27,13 @@
 - [数据存储](#数据存储)
 - [致谢与声明](#致谢与声明)
 - [开源协议](#开源协议)
+
+## 下载
+
+- **Windows 10/11**：[WORDFORGE-setup.exe](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-setup.exe)
+- **macOS 14+（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.0-macos-universal.zip](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.0-macos-universal.zip)
+
+> macOS 包为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
 
 ## 截图
 
