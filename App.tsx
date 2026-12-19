@@ -115,14 +115,17 @@ function HotKeysApp() {
 
   const hud = signal<HudSnapshot>(engine.getHudSnapshot());
   const frameTick = signal(0);
+  // Set when the machine consistently misses frames; drops the heaviest
+  // canvas decoration and repaints the scene at 30 fps.
+  const lowPower = signal(false);
 
   let rafId: number | null = null;
   let lastFrameMs = 0;
-  let hudClock = 0;
+  let lastPaintMs = 0;
+  let slowScore = 0;
 
-  // The HUD is a native view tree: redrawing it at 60 fps costs far more
-  // than the canvas does. Keep the canvas at 60 fps but let the HUD breathe
-  // at ~30 fps, and refresh it at once after an input or a phase change.
+  // The HUD is a native view tree: rebuilding it every frame costs far more
+  // than the canvas does. Refresh it on input and on word/phase changes only.
   const syncHud = () => hud.set(engine.getHudSnapshot());
 
   const tickLoop = (nowMs: number) => {
@@ -131,13 +134,20 @@ function HotKeysApp() {
     lastFrameMs = nowMs;
 
     engine.step(dt);
-    frameTick.update((n) => n + 1);
 
-    hudClock += dt;
+    if (dt > 0.024) slowScore = Math.min(120, slowScore + 1);
+    else slowScore = Math.max(0, slowScore - 2);
+    if (slowScore > 45 && !lowPower()) lowPower.set(true);
+
+    const paintInterval = lowPower() ? 1000 / 30 : 0;
+    if (paintInterval === 0 || lastPaintMs === 0 || nowMs - lastPaintMs >= paintInterval) {
+      lastPaintMs = nowMs;
+      frameTick.update((n) => n + 1);
+    }
+
     const snap = engine.getHudSnapshot();
-    if (hudClock >= 1 / 30 || snap.phase !== hud().phase || snap.wordIndex !== hud().wordIndex) {
+    if (snap.phase !== hud().phase || snap.wordIndex !== hud().wordIndex) {
       hud.set(snap);
-      hudClock = 0;
     }
 
     if (engine.hasActiveMotion()) {
@@ -149,6 +159,7 @@ function HotKeysApp() {
 
   const wakeLoop = () => {
     syncHud();
+    lastPaintMs = 0;
     frameTick.update((n) => n + 1);
     if (rafId === null && engine.hasActiveMotion()) {
       lastFrameMs = 0;
@@ -433,6 +444,7 @@ function HotKeysApp() {
               bilingualMode: settings().bilingualMode,
               caseMode: settings().caseMode,
               dark: darkTheme(),
+              reduced: lowPower(),
             });
           }}
         />

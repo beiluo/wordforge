@@ -17,11 +17,18 @@ import { debrisTile, drawDebris, drawGlyphFracturedAt, drawGlyphIntactAt, glyphA
 import { computeUiScale } from "./uiScale";
 import keyboardPlate from "./assets/keyboard_plate.png";
 
+// The plate was baked at 2x for a 1220x760 stage, then cropped to the
+// keyboard itself: drawing only these 544 rows keeps the transparent stage
+// out of the per-frame blit.
+const KEYBOARD_PLATE = { x: 0, y: 903, w: 2440, h: 544, stageW: 2440, stageH: 1520 };
+
 export interface RenderOptions {
   bilingualMode: BilingualMode;
   caseMode: CaseMode;
   /** Dark studio stage (used on the numbered units, which are shown in the dark in the reference). */
   dark: boolean;
+  /** The machine is missing frames: draw fewer decorative specks and no shafts. */
+  reduced: boolean;
 }
 
 type Rgb = [number, number, number];
@@ -293,7 +300,8 @@ function drawBackdrop(
   horizonY: number,
   fever: number,
   t: number,
-  dark: boolean
+  dark: boolean,
+  reduced: boolean
 ): void {
   const centerX = width * 0.5;
   const base = dark ? DARK_PALETTE : LIGHT_PALETTE;
@@ -361,13 +369,13 @@ function drawBackdrop(
   cx.fillRect(0, horizonY - 1, width, 2);
 
   // 7. Slanted light shafts only on the light paper stage
-  if (!dark) drawLightShafts(cx, width, height, fever);
+  if (!dark && !reduced) drawLightShafts(cx, width, height, fever);
 
   // 8. Paper grain speckles + floating dust motes
-  drawGrain(cx, width, height, fever, dark);
-  drawMotes(cx, width, height, centerX, fever, t, dark);
+  drawGrain(cx, width, height, fever, dark, reduced);
+  drawMotes(cx, width, height, centerX, fever, t, dark, reduced);
 
-  if (fever > 0.35) drawEmbers(cx, width, height, centerX, fever, t);
+  if (fever > 0.35) drawEmbers(cx, width, height, centerX, fever, t, reduced);
 }
 
 function drawHalo(
@@ -517,13 +525,15 @@ function drawGrain(
   width: number,
   height: number,
   fever: number,
-  dark: boolean
+  dark: boolean,
+  reduced: boolean
 ): void {
   const col = dark
     ? mixRgb([255, 232, 210], [255, 228, 200], fever)
     : mixRgb([64, 44, 26], [255, 228, 200], fever);
   cx.save();
-  for (let i = 0; i < 190; i++) {
+  const count = reduced ? 56 : 190;
+  for (let i = 0; i < count; i++) {
     const x = hash(i * 7.13 + 0.31) * width;
     const y = hash(i * 9.7 + 1.7) * height;
     const s = 0.6 + hash(i * 3.3 + 0.9) * 1.7;
@@ -541,11 +551,13 @@ function drawMotes(
   centerX: number,
   fever: number,
   t: number,
-  dark: boolean
+  dark: boolean,
+  reduced: boolean
 ): void {
   const baseCol: Rgb = dark ? [255, 236, 228] : [255, 248, 238];
   cx.save();
-  for (let i = 0; i < 54; i++) {
+  const count = reduced ? 16 : 54;
+  for (let i = 0; i < count; i++) {
     const bx = hash(i * 2.37 + 0.17) * width;
     const by = (0.05 + hash(i * 4.91 + 0.7) * 0.78) * height;
     const x = bx + Math.sin(t * (0.25 + hash(i * 1.3) * 0.35) + i * 1.7) * 10;
@@ -558,7 +570,8 @@ function drawMotes(
   }
 
   // A few larger, very soft bokeh discs for depth
-  for (let i = 0; i < 6; i++) {
+  const bokehCount = reduced ? 2 : 6;
+  for (let i = 0; i < bokehCount; i++) {
     const x = (0.12 + hash(i * 8.3 + 1.1) * 0.76) * width + Math.sin(t * 0.2 + i) * 16;
     const y = (0.16 + hash(i * 6.7 + 2.9) * 0.5) * height;
     const r = 22 + hash(i * 3.1) * 40;
@@ -588,10 +601,12 @@ function drawEmbers(
   height: number,
   centerX: number,
   fever: number,
-  t: number
+  t: number,
+  reduced: boolean
 ): void {
   cx.save();
-  for (let i = 0; i < 30; i++) {
+  const count = reduced ? 12 : 30;
+  for (let i = 0; i < count; i++) {
     const phase = fract(t * (0.1 + hash(i * 3.7) * 0.08) + hash(i * 4.3 + 0.6));
     const x = centerX + (hash(i * 2.21 + 1.3) - 0.5) * width * 0.9 + Math.sin(t * 1.2 + i * 2.3) * 16;
     const y = height * 0.98 - phase * height * 0.86;
@@ -1454,7 +1469,18 @@ function drawKeyboard(
 
   // The tray and the neutral keycaps are one pre-baked plate (the full
   // vector keyboard replayed about sixty keycaps every frame otherwise).
-  cx.drawImage(keyboardPlate, 0, 0, width, height);
+  {
+    const sx = width / (KEYBOARD_PLATE.stageW / 2);
+    const sy = height / (KEYBOARD_PLATE.stageH / 2);
+    // The plate is the keyboard slice of the 1220×760 design (source at 2×).
+    cx.drawImage(
+      keyboardPlate,
+      0,
+      (KEYBOARD_PLATE.y / 2) * sy,
+      (KEYBOARD_PLATE.w / 2) * sx,
+      (KEYBOARD_PLATE.h / 2) * sy
+    );
+  }
 
   // Only the keys that are lit, pressed or popping need vector paint on
   // top of the plate.
@@ -2079,9 +2105,10 @@ export function renderHotKeysScene(
   const fever = engine.feverBlend;
   const t = engine.pulseClock;
   const dark = opts.dark;
+  const reduced = opts.reduced;
   const uiScale = computeUiScale(width, height);
 
-  drawBackdrop(cx, width, height, horizonY, fever, t, dark);
+  drawBackdrop(cx, width, height, horizonY, fever, t, dark, reduced);
 
   // Camera zoom punch + shake wrapping the scene content
   cx.save();
