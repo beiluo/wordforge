@@ -32,9 +32,8 @@
 
 - **Windows 10/11**：[WORDFORGE-setup.exe](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-setup.exe)
 - **macOS 14+（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-macos-universal.zip](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-macos-universal.zip) — NSH 原生包。
-- **macOS 13.4–13.x（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-mac13-universal.dmg](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-mac13-universal.dmg) — Electron 兼容包，支持 macOS 13.4 及以上。
 
-> macOS 原生包基于 NSH 运行时，最低支持 macOS 14；macOS 13.4–13.x 请下载 Electron 兼容包。两个 macOS 包均为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
+> macOS 原生包基于 NSH 运行时，最低支持 macOS 14。macOS 包为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
 
 ## 截图
 

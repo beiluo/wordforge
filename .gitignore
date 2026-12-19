@@ -4,8 +4,3 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
-mac-shell/node_modules/
-mac-shell/dist/
-mac-shell/web/
-mac-shell/icon.iconset/
-mac-shell/icon.icns
