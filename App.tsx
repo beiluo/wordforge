@@ -18,7 +18,7 @@ import {
 } from "./src/data/storage";
 import { HotKeysEngine, type HudSnapshot, type UnitClearSummary } from "./src/game/engine";
 import { hitTestKeyboard, projectKeyboard } from "./src/game/keyboardLayout";
-import { renderHotKeysScene } from "./src/game/renderer";
+import { drawBackdropPlates, renderHotKeysScene } from "./src/game/renderer";
 import { computeUiScale } from "./src/game/uiScale";
 import {
   DEFAULT_SETTINGS,
@@ -115,6 +115,10 @@ function HotKeysApp() {
 
   const hud = signal<HudSnapshot>(engine.getHudSnapshot());
   const frameTick = signal(0);
+  // Coarse fever value for the static backdrop layer: it only changes when the
+  // stage is actually transforming into (or out of) FEVER, so the full-screen
+  // studio image is not repainted on every animation frame.
+  const bgFever = signal(0);
   // Set when the machine consistently misses frames; drops the heaviest
   // canvas decoration and repaints the scene at 30 fps.
   const lowPower = signal(false);
@@ -128,12 +132,27 @@ function HotKeysApp() {
   // than the canvas does. Refresh it on input and on word/phase changes only.
   const syncHud = () => hud.set(engine.getHudSnapshot());
 
+  const syncBackdrop = () => {
+    const raw = engine.feverBlend;
+    const target =
+      raw <= 0.002 ? 0 : raw >= 0.998 ? 1 : Math.round(raw * 12) / 12;
+    const cur = bgFever();
+    if (
+      Math.abs(target - cur) >= 0.08 ||
+      (target === 0 && cur !== 0) ||
+      (target === 1 && cur !== 1)
+    ) {
+      bgFever.set(target);
+    }
+  };
+
   const tickLoop = (nowMs: number) => {
     rafId = null;
     const dt = lastFrameMs > 0 ? (nowMs - lastFrameMs) / 1000 : 1 / 60;
     lastFrameMs = nowMs;
 
     engine.step(dt);
+    syncBackdrop();
 
     if (dt > 0.024) slowScore = Math.min(120, slowScore + 1);
     else slowScore = Math.max(0, slowScore - 2);
@@ -158,6 +177,7 @@ function HotKeysApp() {
 
   const wakeLoop = () => {
     syncHud();
+    syncBackdrop();
     lastPaintMs = 0;
     frameTick.update((n) => n + 1);
     if (rafId === null && engine.hasActiveMotion()) {
@@ -415,6 +435,23 @@ function HotKeysApp() {
             onOpenWordbooks={() => activeModal.set("wordbooks")}
           />
         </If>
+
+        {/* Static studio backdrop. Repainted only when the stage theme or
+            FEVER crossfade changes, so full-screen sessions don't rasterize a
+            full-screen image on every frame. */}
+        <Canvas
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            pointerEvents: "none",
+          }}
+          draw={(cx, { width, height }) => {
+            drawBackdropPlates(cx, width, height, darkTheme(), bgFever());
+          }}
+        />
 
         {/* Main 3D Studio + Mechanical Keyboard Canvas */}
         <Canvas

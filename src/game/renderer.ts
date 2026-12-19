@@ -1347,128 +1347,13 @@ function drawKeyboard(
   height: number,
   engine: HotKeysEngine,
   fever: number,
-  dark: boolean
+  _dark: boolean
 ): void {
   const kb = projectKeyboard(width, height);
-  const centerX = width * 0.5;
   const t = engine.pulseClock;
   const uiScale = computeUiScale(width, height);
   const expectedChar = engine.phase === "playing" ? engine.getNextExpectedChar() : null;
   const expectedKeyId = expectedChar ? normalizeCharToKeyId(expectedChar) : "";
-
-  // Soft backlight behind the keyboard (an ellipse that fades to nothing —
-  // it must never wash out the word sitting under the keys)
-  cx.save();
-  {
-    cx.translate(centerX, height * 0.7);
-    cx.scale(1, 0.4);
-    const R = width * 0.46;
-    const cxGlow = cx.createRadialGradient(0, 0, 10, 0, 0, R);
-    if (fever > 0.02) {
-      cxGlow.addColorStop(0, rgb([255, 96, 42], 0.16 + 0.22 * fever));
-      cxGlow.addColorStop(0.55, rgb([255, 80, 34], 0.06 + 0.08 * fever));
-    } else if (dark) {
-      cxGlow.addColorStop(0, rgb([196, 170, 152], 0.05));
-      cxGlow.addColorStop(0.55, rgb([160, 130, 120], 0.02));
-    } else {
-      cxGlow.addColorStop(0, rgb([255, 244, 226], 0.1));
-      cxGlow.addColorStop(0.55, rgb([255, 236, 214], 0.04));
-    }
-    cxGlow.addColorStop(1, "rgba(255, 230, 200, 0)");
-    cx.fillStyle = cxGlow;
-    cx.beginPath();
-    cx.arc(0, 0, R, 0, TAU);
-    cx.fill();
-  }
-  cx.restore();
-
-
-  // Deep soft floor shadow under the tray (elliptical)
-  cx.save();
-  cx.translate(centerX, height * 0.912);
-  cx.scale(1, 0.22);
-  {
-    const sr = width * 0.5;
-    const sh = cx.createRadialGradient(0, 0, sr * 0.1, 0, 0, sr);
-    sh.addColorStop(0, "rgba(18, 11, 7, 0.58)");
-    sh.addColorStop(0.6, "rgba(18, 11, 7, 0.32)");
-    sh.addColorStop(1, "rgba(18, 11, 7, 0)");
-    cx.fillStyle = sh;
-    cx.beginPath();
-    cx.arc(0, 0, sr, 0, TAU);
-    cx.fill();
-  }
-  cx.restore();
-
-  const tray = kb.tray;
-  const trayPts: ProjectedPoint[] = [tray[0], tray[1], tray[2], tray[3]];
-
-  // Front lip (keyboard slab thickness)
-  const lipTopL = tray[3];
-  const lipTopR = tray[2];
-  const lipBotR = { x: lipTopR.x + 12, y: lipTopR.y + 20 };
-  const lipBotL = { x: lipTopL.x - 12, y: lipTopL.y + 20 };
-  {
-    const lipGrad = cx.createLinearGradient(0, lipTopL.y, 0, lipBotL.y);
-    lipGrad.addColorStop(0, rgb(mixRgb([36, 33, 39], [40, 18, 16], fever)));
-    lipGrad.addColorStop(0.45, rgb(mixRgb([19, 18, 21], [20, 10, 11], fever)));
-    lipGrad.addColorStop(1, "#08070A");
-    drawQuad(cx, [lipTopL, lipTopR, lipBotR, lipBotL], lipGrad);
-    traceQuad(cx, [lipTopL, lipTopR, lipBotR, lipBotL]);
-    cx.strokeStyle = "rgba(0, 0, 0, 0.55)";
-    cx.lineWidth = 1.5;
-    cx.stroke();
-  }
-
-  // Tray body
-  traceRoundedQuad(cx, trayPts, 0.035);
-  {
-    const trayGrad = cx.createLinearGradient(0, tray[0].y, 0, tray[3].y);
-    trayGrad.addColorStop(0, rgb(mixRgb([60, 57, 65], [74, 34, 26], fever)));
-    trayGrad.addColorStop(0.42, rgb(mixRgb([38, 36, 43], [42, 19, 17], fever)));
-    trayGrad.addColorStop(0.82, rgb(mixRgb([22, 21, 25], [20, 12, 13], fever)));
-    trayGrad.addColorStop(1, rgb(mixRgb([14, 13, 16], [11, 8, 9], fever)));
-    cx.fillStyle = trayGrad;
-    cx.fill();
-    cx.strokeStyle = rgb([255, 224, 196], 0.22 + 0.22 * fever);
-    cx.lineWidth = 1.5;
-    cx.stroke();
-  }
-
-  // Inner rim
-  traceRoundedQuad(cx, shrinkPts(trayPts, 0.02, 0), 0.045);
-  cx.strokeStyle = "rgba(255, 255, 255, 0.07)";
-  cx.lineWidth = 1;
-  cx.stroke();
-
-  // Status LED + inner top shadow
-  {
-    const led = { x: lerp(tray[0].x, tray[1].x, 0.03) + (tray[3].x - tray[0].x) * 0.028, y: lerp(tray[0].y, tray[1].y, 0) + (tray[3].y - tray[0].y) * 0.04 };
-    cx.save();
-    cx.shadowColor = "rgba(255, 90, 36, 0.9)";
-    cx.shadowBlur = 9;
-    cx.fillStyle = "#FF642C";
-    cx.beginPath();
-    cx.arc(led.x, led.y, 2.6, 0, TAU);
-    cx.fill();
-    cx.shadowBlur = 0;
-    cx.shadowColor = "rgba(0,0,0,0)";
-    cx.fillStyle = "rgba(255, 240, 220, 0.38)";
-    cx.beginPath();
-    cx.arc(led.x + 11, led.y, 1.6, 0, TAU);
-    cx.fill();
-    cx.restore();
-  }
-
-  // Subtle glow strip along the front lip
-  {
-    const seam = cx.createLinearGradient(lipTopL.x, 0, lipTopR.x, 0);
-    seam.addColorStop(0, rgb([255, 90, 36], 0));
-    seam.addColorStop(0.5, rgb([255, 90, 36], 0.34 + 0.34 * fever));
-    seam.addColorStop(1, rgb([255, 90, 36], 0));
-    cx.fillStyle = seam;
-    cx.fillRect(lipTopL.x + 30, lipTopL.y + 10, lipTopR.x - lipTopL.x - 60, 2);
-  }
 
   // The tray and the neutral keycaps are one pre-baked plate (the full
   // vector keyboard replayed about sixty keycaps every frame otherwise).
@@ -2096,6 +1981,23 @@ function drawVignette(
 // Static backdrop plates (baked once into PNGs, drawn as a single image)
 // ---------------------------------------------------------------------------
 
+/** Paints the baked studio backdrop for a static Canvas layer (no per-frame work). */
+export function drawBackdropPlates(
+  cx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  dark: boolean,
+  fever: number
+): void {
+  cx.drawImage(dark ? backdropDark : backdropLight, 0, 0, width, height);
+  if (fever > 0.002) {
+    cx.save();
+    cx.globalAlpha = Math.min(1, fever);
+    cx.drawImage(backdropFever, 0, 0, width, height);
+    cx.restore();
+  }
+}
+
 export function renderBackdrop(
   cx: CanvasRenderingContext2D,
   width: number,
@@ -2106,6 +2008,7 @@ export function renderBackdrop(
   const horizonY = height * 0.56;
   drawBackdrop(cx, width, height, horizonY, fever, 0, dark, false);
   drawStageLight(cx, width, height, horizonY, fever);
+  drawVignette(cx, width, height, fever, dark);
 }
 
 // ---------------------------------------------------------------------------
@@ -2127,17 +2030,9 @@ export function renderHotKeysScene(
   const reduced = opts.reduced;
   const uiScale = computeUiScale(width, height);
 
-  // The whole studio backdrop — sky, floor, halo, light shafts, grain — is one
-  // baked image per stage; the fever look crossfades over it. Nothing here
-  // allocates gradients or replays hundreds of paths on every frame.
-  const baseBackdrop = dark ? backdropDark : backdropLight;
-  cx.drawImage(baseBackdrop, 0, 0, width, height);
-  if (fever > 0.002) {
-    cx.save();
-    cx.globalAlpha = Math.min(1, fever);
-    cx.drawImage(backdropFever, 0, 0, width, height);
-    cx.restore();
-  }
+  // The studio backdrop is painted by its own static Canvas layer (see
+  // drawBackdropPlates), so a frame only carries the moving scene on a
+  // transparent surface.
   if (fever > 0.35) drawEmbers(cx, width, height, centerX, fever, t, reduced);
 
   // Camera zoom punch + shake wrapping the scene content
@@ -2203,8 +2098,6 @@ export function renderHotKeysScene(
   drawFloatingScores(cx, width, height, engine);
 
   cx.restore();
-
-  drawVignette(cx, width, height, fever, dark);
 
   // Warm flash when the stage catches fire
   if (engine.feverFlash > 0.01) {

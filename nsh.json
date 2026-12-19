@@ -1,8 +1,8 @@
 {
   "name": "WORDFORGE",
   "id": "com.hotkeys.desktop",
-  "version": "1.0.3",
-  "build": 4,
+  "version": "1.0.4",
+  "build": 5,
   "icon": "icon.png",
   "entry": "App.tsx",
   "appearance": "light",
