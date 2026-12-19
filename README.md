@@ -31,10 +31,10 @@
 ## 下载
 
 - **Windows 10/11**：[WORDFORGE-setup.exe](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-setup.exe)
-- **macOS 14+（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-macos-universal.zip](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-macos-universal.zip)
-- **macOS 13.4 及任意系统（网页版）**：[beiluo.github.io/wordforge](https://beiluo.github.io/wordforge/) — Safari / Chrome 直接打开，无需安装；数据保存在浏览器本地。
+- **macOS 14+（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-macos-universal.zip](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-macos-universal.zip) — NSH 原生包。
+- **macOS 13.4–13.x（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-mac13-universal.dmg](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-mac13-universal.dmg) — Electron 兼容包，支持 macOS 13.4 及以上。
 
-> macOS 原生包基于 NSH 运行时，最低支持 macOS 14；macOS 13.4 请使用网页版。macOS 包为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
+> macOS 原生包基于 NSH 运行时，最低支持 macOS 14；macOS 13.4–13.x 请下载 Electron 兼容包。两个 macOS 包均为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
 
 ## 截图
 
@@ -51,7 +51,7 @@
 - **真 3D 烘焙字母**：离线用 SDF 高度场 + 光照（倒角 / 高光 / 边缘光）+ 侧壁挤出烘焙 A–Z 的石墨 / 黄金字母、碎裂切片与碎块贴图，运行时逐帧绘制，不是普通字体描边。
 - **实时碎裂 + 连击 FEVER**：每敲对一个字母，字母碎裂成带熔缝的 3D 切片；整词击破触发冲击波、碎块、飞字、星爆与镜头震动；连击 20 触发 FEVER，整套舞台切换为金橙烈焰并出现黄金字母。
 - **完整 3D 场景**：透视投影键盘、逐键高亮 / 按压回弹 / 键帽弹字、背光、尘埃、火花、彩纸、余烬、光束、光晕转盘等全部由 Canvas 实时绘制。
-- **一体化无边框标题栏**：隐藏系统标题栏与边框，自绘品牌标题 + 最小化 / 最大化 / 关闭按钮与窗口缩放边缘；标题栏透明融入场景并随舞台自动切换深浅墨色。
+- **一体化无边框标题栏**：Windows / Linux 隐藏系统标题栏与边框，自绘品牌标题 + 最小化 / 最大化 / 关闭按钮与窗口缩放边缘；macOS 使用原生红黄绿窗口控件。标题栏透明融入场景并随舞台自动切换深浅墨色。
 - **随窗口等比放大**：舞台、键盘、字母、HUD、结算面板、标题栏内容都会随窗口尺寸等比缩放（以 1220×760 为基准，0.78×–1.75×），大屏不显空旷。
 - **双语友好**：四种中英文显示模式（中英辅助 / 默写挑战 / 纯英沉浸 / 错显中文），中文始终作为可切换的辅助提示；内置人教精通版四年级上 / 下册（2025 新版）、人教版 PEP 旧版四年级上 / 下册与 Hot Keys 经典模式词库。
 - **自由导入词库**：支持 `.txt` / `.csv` / `.tsv` / `.json`，文件选择、拖拽到窗口、直接粘贴文本均可；实时解析预览，自动识别单元、英文、音标与中文释义。

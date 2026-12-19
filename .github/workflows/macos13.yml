@@ -1,0 +1,77 @@
+name: Build macOS 13.4 app
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the macOS 13.4 build to
+        required: true
+        default: v1.0.4
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos13:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: native-shell/setup-nsh@v1
+
+      - name: Build the NSH web bundle
+        run: nsh package --target web -o webdist
+
+      - name: Bundle the web app into the Electron shell
+        run: |
+          rm -rf mac-shell/web
+          mkdir -p mac-shell/web
+          cp -R webdist/WORDFORGE/. mac-shell/web/
+          ls -la mac-shell/web | head
+
+      - name: Build the macOS icon
+        run: |
+          mkdir -p mac-shell/icon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z "$s" "$s" icon.png --out "mac-shell/icon.iconset/icon_${s}x${s}.png"
+            sips -z "$((s * 2))" "$((s * 2))" icon.png --out "mac-shell/icon.iconset/icon_${s}x${s}@2x.png"
+          done
+          iconutil -c icns mac-shell/icon.iconset -o mac-shell/icon.icns
+
+      - name: Install Electron builder
+        working-directory: mac-shell
+        run: npm install --no-audit --no-fund
+
+      - name: Build universal macOS 13.4 app
+        working-directory: mac-shell
+        run: npx electron-builder --mac --universal --publish never
+
+      - name: Verify architectures
+        working-directory: mac-shell
+        run: |
+          APP=$(find dist -maxdepth 3 -name "WORDFORGE.app" -type d | head -1)
+          echo "App: $APP"
+          file "$APP/Contents/MacOS/WORDFORGE"
+          lipo -info "$APP/Contents/MacOS/WORDFORGE"
+          ls -lh dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordforge-macos13
+          path: |
+            mac-shell/dist/*.dmg
+            mac-shell/dist/*.zip
+
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" mac-shell/dist/*.dmg mac-shell/dist/*.zip --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'

@@ -12,7 +12,15 @@ const CN_FONT = '"Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif';
 const EN_FONT = '"Segoe UI", "Arial Black", "Impact", sans-serif';
 const BRAND_ORANGE = "#EE4B1B";
 
+/** The Electron wrapper already has a native macOS title bar. */
+function runningInMacShell(): boolean {
+  const g = globalThis as { location?: { search?: string } };
+  return Boolean(g.location?.search?.includes("shell=mac13"));
+}
+
 export function AppTitleBar(props: AppTitleBarProps) {
+  if (runningInMacShell()) return null;
+
   // The web, iOS and Android render the app in one surface: there is no native
   // window to ask for title-bar geometry. Keep the brand strip but skip all
   // window-specific chrome there.
@@ -43,6 +51,7 @@ export function AppTitleBar(props: AppTitleBarProps) {
 
   return (
     <View
+      testID="app-titlebar"
       style={{
         position: "absolute",
         top: 0,
