@@ -6,6 +6,10 @@ const path = require("path");
 
 exports.default = async function afterPack(context) {
   if (context.electronPlatformName !== "darwin") return;
+  // Universal builds pack each arch into a temporary directory first. Signing
+  // those copies changes their CodeResources and makes the universal merge fail.
+  // Wait for the merged app in dist/mac-universal.
+  if (context.appOutDir.includes("-temp")) return;
   const appPath = path.join(
     context.appOutDir,
     `${context.packager.appInfo.productFilename}.app`,
