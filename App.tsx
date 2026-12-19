@@ -145,9 +145,8 @@ function HotKeysApp() {
       frameTick.update((n) => n + 1);
     }
 
-    const snap = engine.getHudSnapshot();
-    if (snap.phase !== hud().phase || snap.wordIndex !== hud().wordIndex) {
-      hud.set(snap);
+    if (engine.phase !== hud().phase || engine.wordIndex !== hud().wordIndex) {
+      hud.set(engine.getHudSnapshot());
     }
 
     if (engine.hasActiveMotion()) {

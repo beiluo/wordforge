@@ -16,6 +16,9 @@ import type { ProjectedKey, ProjectedPoint } from "./keyboardLayout";
 import { debrisTile, drawDebris, drawGlyphFracturedAt, drawGlyphIntactAt, glyphAdvance } from "./glyphs";
 import { computeUiScale } from "./uiScale";
 import keyboardPlate from "./assets/keyboard_plate.png";
+import backdropLight from "./assets/backdrop_light.png";
+import backdropDark from "./assets/backdrop_dark.png";
+import backdropFever from "./assets/backdrop_fever.png";
 
 // The plate was baked at 2x for a 1220x760 stage, then cropped to the
 // keyboard itself: drawing only these 544 rows keeps the transparent stage
@@ -2090,6 +2093,22 @@ function drawVignette(
 }
 
 // ---------------------------------------------------------------------------
+// Static backdrop plates (baked once into PNGs, drawn as a single image)
+// ---------------------------------------------------------------------------
+
+export function renderBackdrop(
+  cx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  dark: boolean,
+  fever: number
+): void {
+  const horizonY = height * 0.56;
+  drawBackdrop(cx, width, height, horizonY, fever, 0, dark, false);
+  drawStageLight(cx, width, height, horizonY, fever);
+}
+
+// ---------------------------------------------------------------------------
 // Main entry
 // ---------------------------------------------------------------------------
 
@@ -2108,7 +2127,18 @@ export function renderHotKeysScene(
   const reduced = opts.reduced;
   const uiScale = computeUiScale(width, height);
 
-  drawBackdrop(cx, width, height, horizonY, fever, t, dark, reduced);
+  // The whole studio backdrop — sky, floor, halo, light shafts, grain — is one
+  // baked image per stage; the fever look crossfades over it. Nothing here
+  // allocates gradients or replays hundreds of paths on every frame.
+  const baseBackdrop = dark ? backdropDark : backdropLight;
+  cx.drawImage(baseBackdrop, 0, 0, width, height);
+  if (fever > 0.002) {
+    cx.save();
+    cx.globalAlpha = Math.min(1, fever);
+    cx.drawImage(backdropFever, 0, 0, width, height);
+    cx.restore();
+  }
+  if (fever > 0.35) drawEmbers(cx, width, height, centerX, fever, t, reduced);
 
   // Camera zoom punch + shake wrapping the scene content
   cx.save();
@@ -2122,8 +2152,6 @@ export function renderHotKeysScene(
     const mag = engine.screenShake * 9 * uiScale;
     cx.translate((hash(t * 91.7 + 1.3) - 0.5) * 2 * mag, (hash(t * 57.3 + 3.7) - 0.5) * 2 * mag);
   }
-
-  drawStageLight(cx, width, height, horizonY, fever);
 
   // Shockwave rings (under the word, on the floor)
   for (const ring of engine.rings) {
