@@ -32,8 +32,9 @@
 
 - **Windows 10/11**：[WORDFORGE-setup.exe](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-setup.exe)
 - **macOS 14+（Intel + Apple Silicon 通用）**：[WORDFORGE-1.0.4-macos-universal.zip](https://github.com/beiluo/wordforge/releases/latest/download/WORDFORGE-1.0.4-macos-universal.zip)
+- **macOS 13.4 及任意系统（网页版）**：[beiluo.github.io/wordforge](https://beiluo.github.io/wordforge/) — Safari / Chrome 直接打开，无需安装；数据保存在浏览器本地。
 
-> macOS 包为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
+> macOS 原生包基于 NSH 运行时，最低支持 macOS 14；macOS 13.4 请使用网页版。macOS 包为 ad-hoc 签名，首次打开请右键 → 打开，或执行 `xattr -dr com.apple.quarantine WORDFORGE.app`。
 
 ## 截图
 

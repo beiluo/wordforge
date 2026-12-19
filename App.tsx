@@ -588,7 +588,7 @@ function HotKeysApp() {
         />
 
         {/* Frameless window resize grips (edges + corners) */}
-        <If when={platform.os !== "macos"}>
+        <If when={platform.os === "windows" || platform.os === "linux"}>
         <View desktop={{ windowResize: "top" }} style={{ position: "absolute", top: 0, left: 8, right: 8, height: 5 }} />
         <View desktop={{ windowResize: "bottom" }} style={{ position: "absolute", bottom: 0, left: 8, right: 8, height: 5 }} />
         <View desktop={{ windowResize: "left" }} style={{ position: "absolute", left: 0, top: 8, bottom: 8, width: 5 }} />

@@ -13,11 +13,15 @@ const EN_FONT = '"Segoe UI", "Arial Black", "Impact", sans-serif';
 const BRAND_ORANGE = "#EE4B1B";
 
 export function AppTitleBar(props: AppTitleBarProps) {
-  const win = currentWindow();
-  const tb = () => win.titleBar();
+  // The web, iOS and Android render the app in one surface: there is no native
+  // window to ask for title-bar geometry. Keep the brand strip but skip all
+  // window-specific chrome there.
+  const hasWindow = platform.os !== "web";
+  const win = hasWindow ? currentWindow() : null;
+  const tb = () => (win ? win.titleBar() : { height: 38, left: 0, right: 0 });
   const barHeight = () => Math.max(tb().height || 38, 38);
   const ts = () => titleBarContentScale(props.uiScale ? props.uiScale() : 1);
-  const isMaximized = () => win.state()?.mode === "maximized";
+  const isMaximized = () => (win ? win.state()?.mode === "maximized" : false);
 
   const fg = () => (props.isCream() ? "#F5EFE8" : "#1B1714");
   const fgSoft = () => (props.isCream() ? "rgba(245, 239, 232, 0.6)" : "rgba(27, 23, 20, 0.56)");
@@ -61,7 +65,7 @@ export function AppTitleBar(props: AppTitleBarProps) {
       />
 
       <View
-        desktop={{ windowDrag: true }}
+        desktop={hasWindow ? { windowDrag: true } : undefined}
         style={{
           height: barHeight(),
           flexDirection: "row",
@@ -130,7 +134,7 @@ export function AppTitleBar(props: AppTitleBarProps) {
 
         {/* Windows / Linux draw their own buttons; macOS keeps the real
             traffic lights, so drawing Windows-style buttons there is wrong. */}
-        <If when={platform.os !== "macos"}>
+        <If when={platform.os !== "macos" && platform.os !== "web"}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <View
             desktop={{ windowControl: "minimize" }}
