@@ -25,6 +25,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Rust targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+
       - name: Setup NSH
         uses: native-shell/setup-nsh@v1
 
@@ -35,7 +40,7 @@ jobs:
 
       - name: Package macOS app
         run: |
-          nsh package --target macos --sign -
+          nsh package --target macos --arch universal --sign -
 
       - name: Archive app and checksums
         env:
@@ -45,7 +50,7 @@ jobs:
           cd .nsh/out
           ls -la
           VERSION="${TAG#v}"
-          ZIP="WORDFORGE-${VERSION}-macos-x64.zip"
+          ZIP="WORDFORGE-${VERSION}-macos-universal.zip"
           ditto -c -k --keepParent WORDFORGE.app "$ZIP"
           shasum -a 256 "$ZIP" > SHA256SUMS-macos.txt
           cat SHA256SUMS-macos.txt
@@ -58,7 +63,7 @@ jobs:
           set -euo pipefail
           cd .nsh/out
           VERSION="${TAG#v}"
-          ZIP="WORDFORGE-${VERSION}-macos-x64.zip"
+          ZIP="WORDFORGE-${VERSION}-macos-universal.zip"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "WORDFORGE · 锻词 ${TAG}" \
